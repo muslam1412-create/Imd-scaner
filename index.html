@@ -1,0 +1,1120 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="IDM Scanner">
+  <meta name="theme-color" content="#0B0E14">
+  <title>Crypto IDM Scanner</title>
+  <style>
+    :root {
+      --bg: #0B0E14;
+      --bg-elevated: #111622;
+      --card: #131823;
+      --card-hover: #182030;
+      --border: #1F2937;
+      --text: #F9FAFB;
+      --muted: #9CA3AF;
+      --bull: #089981;
+      --bear: #FF5252;
+      --accent: #3B82F6;
+      --warn: #F59E0B;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-top: var(--safe-top);
+      padding-bottom: calc(68px + var(--safe-bottom));
+      overflow-x: hidden;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(11, 14, 20, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 14px 10px;
+    }
+
+    .header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--warn);
+      box-shadow: 0 0 8px var(--warn);
+    }
+    .status-dot.live { background: var(--bull); box-shadow: 0 0 8px var(--bull); }
+    .status-dot.error { background: var(--bear); box-shadow: 0 0 8px var(--bear); }
+
+    .source-badge {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 4px 8px;
+      border-radius: 999px;
+    }
+
+    .tf-bar {
+      display: flex;
+      gap: 6px;
+      margin-top: 10px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+    .tf-bar::-webkit-scrollbar { display: none; }
+
+    .tf-btn {
+      flex: 0 0 auto;
+      background: var(--card);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tf-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      padding: 12px 14px 4px;
+    }
+
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+    }
+    .kpi-label { font-size: 11px; color: var(--muted); }
+    .kpi-val { font-size: 18px; font-weight: 700; margin-top: 2px; }
+
+    .container { padding: 10px 14px; }
+    .tab-page { display: none; }
+    .tab-page.active { display: block; }
+
+    .filter-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .chip {
+      background: var(--card);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .chip.active {
+      background: rgba(59, 130, 246, 0.18);
+      color: #93C5FD;
+      border-color: var(--accent);
+    }
+
+    .coin-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 13px;
+      margin-bottom: 9px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .coin-card:active { background: var(--card-hover); }
+
+    .coin-left { display: flex; flex-direction: column; gap: 3px; }
+    .coin-sym { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+    .coin-sub { font-size: 11px; color: var(--muted); }
+
+    .badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 5px;
+      text-transform: uppercase;
+    }
+    .badge.bull { background: rgba(8, 153, 129, 0.18); color: var(--bull); }
+    .badge.bear { background: rgba(255, 82, 82, 0.18); color: var(--bear); }
+    .badge.idm { background: rgba(245, 158, 11, 0.18); color: var(--warn); }
+
+    .coin-right { text-align: right; }
+    .coin-price { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .coin-state { font-size: 11px; margin-top: 3px; color: var(--muted); }
+
+    .alert-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--warn);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+    }
+    .alert-item.bull { border-left-color: var(--bull); }
+    .alert-item.bear { border-left-color: var(--bear); }
+    .alert-head { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; }
+    .alert-body { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+    .form-group {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .form-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .form-row:last-child { margin-bottom: 0; }
+    .form-label { font-size: 13px; font-weight: 600; }
+    input[type="text"], input[type="number"] {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 13px;
+    }
+    .btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 9px;
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn.secondary { background: var(--card-hover); color: var(--text); border: 1px solid var(--border); }
+    .btn.danger { background: rgba(255, 82, 82, 0.16); color: var(--bear); border: 1px solid rgba(255, 82, 82, 0.35); }
+
+    .watch-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      margin-bottom: 7px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    nav.bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 30;
+      background: rgba(17, 22, 34, 0.96);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding-top: 6px;
+      padding-bottom: calc(6px + var(--safe-bottom));
+    }
+
+    .nav-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      padding: 4px 0;
+      cursor: pointer;
+    }
+    .nav-btn.active { color: var(--accent); }
+    .nav-icon { font-size: 17px; }
+
+    /* Chart Modal */
+    .modal {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: var(--bg);
+      display: none;
+      flex-direction: column;
+      padding-top: var(--safe-top);
+      padding-bottom: var(--safe-bottom);
+    }
+    .modal.open { display: flex; }
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .modal-title { font-size: 16px; font-weight: 700; }
+    .chart-wrap {
+      flex: 1;
+      position: relative;
+      width: 100%;
+      overflow: hidden;
+    }
+    canvas#chartCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .modal-info {
+      padding: 10px 14px;
+      border-top: 1px solid var(--border);
+      background: var(--bg-elevated);
+      font-size: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: space-between;
+    }
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+      padding: 36px 14px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-row">
+    <div class="brand">
+      <span id="statusDot" class="status-dot"></span>
+      <span>Crypto IDM Scanner</span>
+    </div>
+    <span id="sourceBadge" class="source-badge">Memuat...</span>
+  </div>
+  <div class="tf-bar" id="tfBar"></div>
+</header>
+
+<div class="kpi-strip">
+  <div class="kpi-card">
+    <div class="kpi-label">Pair Dipantau</div>
+    <div class="kpi-val" id="kpiTotal">0</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">IDM Tembus</div>
+    <div class="kpi-val" id="kpiIdm" style="color:var(--warn)">0</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Alert Baru</div>
+    <div class="kpi-val" id="kpiAlerts" style="color:var(--bull)">0</div>
+  </div>
+</div>
+
+<div class="container">
+  <!-- TAB 1: SCANNER -->
+  <section id="tab-scanner" class="tab-page active">
+    <div class="filter-row">
+      <button class="chip active" data-filter="all">Semua</button>
+      <button class="chip" data-filter="idm">IDM Tembus</button>
+      <button class="chip" data-filter="bull">Bullish</button>
+      <button class="chip" data-filter="bear">Bearish</button>
+    </div>
+    <div id="scannerList"></div>
+  </section>
+
+  <!-- TAB 2: ALERT LOG -->
+  <section id="tab-alerts" class="tab-page">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <strong style="font-size:14px;">Riwayat Alert IDM / BOS / CHoCH</strong>
+      <button class="btn secondary" id="clearAlertsBtn" style="padding:6px 10px;font-size:12px;">Bersihkan</button>
+    </div>
+    <div id="alertList"></div>
+  </section>
+
+  <!-- TAB 3: WATCHLIST -->
+  <section id="tab-watchlist" class="tab-page">
+    <div class="form-group">
+      <div style="font-size:13px;font-weight:600;margin-bottom:8px;">Tambah Pair USDT</div>
+      <div style="display:flex;gap:8px;">
+        <input type="text" id="newSymbolInput" placeholder="Contoh: DOGEUSDT" style="flex:1;text-transform:uppercase;">
+        <button class="btn" id="addSymbolBtn">Tambah</button>
+      </div>
+    </div>
+    <div id="watchlistItems"></div>
+  </section>
+
+  <!-- TAB 4: SETELAN -->
+  <section id="tab-settings" class="tab-page">
+    <div class="form-group">
+      <div class="form-row">
+        <span class="form-label">CHoCH Period (len)</span>
+        <input type="number" id="inputLen" value="50" min="5" max="200" style="width:76px;text-align:center;">
+      </div>
+      <div class="form-row">
+        <span class="form-label">IDM Period (shortLen)</span>
+        <input type="number" id="inputShortLen" value="3" min="1" max="20" style="width:76px;text-align:center;">
+      </div>
+      <div class="form-row">
+        <span class="form-label">Suara Alert</span>
+        <input type="checkbox" id="inputSound" checked style="transform:scale(1.25);">
+      </div>
+      <button class="btn" id="saveSettingsBtn" style="width:100%;margin-top:6px;">Simpan &amp; Muat Ulang</button>
+    </div>
+    <div class="form-group">
+      <div class="form-label" style="margin-bottom:8px;">Koneksi &amp; Utilitas</div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn secondary" id="refreshBtn" style="flex:1;">Refresh Data</button>
+        <button class="btn secondary" id="testSoundBtn" style="flex:1;">Tes Suara</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- CHART MODAL -->
+<div id="chartModal" class="modal">
+  <div class="modal-head">
+    <div>
+      <div class="modal-title" id="modalSymbol">BTCUSDT</div>
+      <div style="font-size:11px;color:var(--muted);" id="modalSub">15m</div>
+    </div>
+    <button class="btn secondary" id="closeModalBtn" style="padding:6px 12px;">Tutup</button>
+  </div>
+  <div class="chart-wrap">
+    <canvas id="chartCanvas"></canvas>
+  </div>
+  <div class="modal-info" id="modalInfo"></div>
+</div>
+
+<nav class="bottom-nav">
+  <button class="nav-btn active" data-tab="scanner"><span class="nav-icon">📡</span>Scanner</button>
+  <button class="nav-btn" data-tab="alerts"><span class="nav-icon">🔔</span>Alert</button>
+  <button class="nav-btn" data-tab="watchlist"><span class="nav-icon">⭐</span>Watchlist</button>
+  <button class="nav-btn" data-tab="settings"><span class="nav-icon">⚙️</span>Setelan</button>
+</nav>
+
+<script>
+(() => {
+  const TIMEFRAMES = [
+    { id: '1m',  label: '1m',  binance: '1m',  bybit: '1'   },
+    { id: '3m',  label: '3m',  binance: '3m',  bybit: '3'   },
+    { id: '5m',  label: '5m',  binance: '5m',  bybit: '5'   },
+    { id: '15m', label: '15m', binance: '15m', bybit: '15'  },
+    { id: '30m', label: '30m', binance: '30m', bybit: '30'  },
+    { id: '1h',  label: '1H',  binance: '1h',  bybit: '60'  },
+    { id: '4h',  label: '4H',  binance: '4h',  bybit: '240' }
+  ];
+
+  const DEFAULT_SYMBOLS = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT', 'DOGEUSDT', 'ADAUSDT', 'SUIUSDT'];
+
+  let state = {
+    tf: localStorage.getItem('idm_tf') || '15m',
+    len: Number(localStorage.getItem('idm_len')) || 50,
+    shortLen: Number(localStorage.getItem('idm_shortLen')) || 3,
+    sound: localStorage.getItem('idm_sound') !== 'false',
+    symbols: JSON.parse(localStorage.getItem('idm_symbols') || 'null') || DEFAULT_SYMBOLS,
+    filter: 'all',
+    data: {},
+    alerts: JSON.parse(localStorage.getItem('idm_alerts') || '[]'),
+    lastAlertKey: {},
+    source: 'binance',
+    activeModalSymbol: null,
+    ws: null,
+    pollTimer: null
+  };
+
+  function saveState() {
+    localStorage.setItem('idm_tf', state.tf);
+    localStorage.setItem('idm_len', state.len);
+    localStorage.setItem('idm_shortLen', state.shortLen);
+    localStorage.setItem('idm_sound', state.sound);
+    localStorage.setItem('idm_symbols', JSON.stringify(state.symbols));
+    localStorage.setItem('idm_alerts', JSON.stringify(state.alerts.slice(0, 60)));
+  }
+
+  function playBeep(isBull) {
+    if (!state.sound) return;
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = isBull ? 740 : 480;
+      gain.gain.value = 0.08;
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      setTimeout(() => { osc.stop(); ctx.close(); }, 180);
+    } catch (_) {}
+  }
+
+  function formatPrice(p) {
+    if (p == null || isNaN(p)) return '-';
+    if (p >= 1000) return p.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    if (p >= 1) return p.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+    return p.toLocaleString('en-US', { minimumFractionDigits: 4, maximumFractionDigits: 6 });
+  }
+
+  // Exact port of Pine Script v5: Market Structure with Inducements & Sweeps
+  function analyzeMarketStructure(candles, len, shortLen) {
+    const N = candles.length;
+    if (N < Math.max(len, shortLen) + 5) return null;
+
+    const swingDetector = (period) => {
+      let os = 0, topx = null, btmx = null;
+      const tops = new Array(N).fill(null);
+      const topxs = new Array(N).fill(null);
+      const btms = new Array(N).fill(null);
+      const btmxs = new Array(N).fill(null);
+
+      for (let i = 0; i < N; i++) {
+        let prevOs = os;
+        if (i >= period) {
+          let upper = -Infinity, lower = Infinity;
+          for (let j = i - period + 1; j <= i; j++) {
+            if (candles[j].h > upper) upper = candles[j].h;
+            if (candles[j].l < lower) lower = candles[j].l;
+          }
+          const ref = candles[i - period];
+          if (ref.h > upper) os = 0;
+          else if (ref.l < lower) os = 1;
+
+          if (os === 0 && prevOs !== 0) {
+            tops[i] = ref.h;
+            topx = i - period;
+          }
+          if (os === 1 && prevOs !== 1) {
+            btms[i] = ref.l;
+            btmx = i - period;
+          }
+        }
+        topxs[i] = topx;
+        btmxs[i] = btmx;
+      }
+      return { tops, topxs, btms, btmxs };
+    };
+
+    const big = swingDetector(len);
+    const sml = swingDetector(shortLen);
+
+    let os = 0, has_choch = false;
+    let choch_y = null, choch_x = null;
+    let valid_bos_y = null, valid_bos_x = null;
+    let top_crossed = false, btm_crossed = false;
+    let max = null, min = null, max_x1 = null, min_x1 = null;
+    let topy = null, btmy = null;
+    let stop_crossed = false, sbtm_crossed = false;
+    let bull_idm_y = null, bull_idm_x = null;
+    let bear_idm_y = null, bear_idm_x = null;
+    let leg_high = null, leg_high_x = null, leg_low = null, leg_low_x = null;
+    let idm_leg_low = null, idm_leg_low_x = null, idm_leg_high = null, idm_leg_high_x = null;
+    let last_bull_y = null, last_bull_x = null, last_bear_y = null, last_bear_x = null;
+    let impulse_high_x = null, impulse_low_x = null;
+    let max_bar_low = null, min_bar_high = null;
+    let pb_low = null, pb_low_x = null, pb_low_valid = false, pb_sbtm_y = null, pb_sbtm_x = null;
+    let pb_high = null, pb_high_x = null, pb_high_valid = false, pb_stop_y = null, pb_stop_x = null;
+
+    const events = [];
+
+    for (let n = 0; n < N; n++) {
+      const { h: high, l: low, c: close } = candles[n];
+      const top = big.tops[n], topx = big.topxs[n];
+      const btm = big.btms[n], btmx = big.btmxs[n];
+      const stop = sml.tops[n], stopx = sml.topxs[n];
+      const sbtm = sml.btms[n], sbtmx = sml.btmxs[n];
+      const prevOs = os;
+
+      if (max === null) {
+        max = high; min = low; max_x1 = n; min_x1 = n;
+        max_bar_low = low; min_bar_high = high;
+        impulse_high_x = n; impulse_low_x = n;
+      }
+
+      if (top !== null) {
+        topy = top;
+        if (!has_choch && os === 0) { choch_y = topy; choch_x = topx; top_crossed = false; }
+      }
+      if (btm !== null) {
+        btmy = btm;
+        if (!has_choch && os === 1) { choch_y = btmy; choch_x = btmx; btm_crossed = false; }
+      }
+
+      if (stop !== null && (choch_y === null || os !== 0 || stop !== choch_y)) {
+        last_bear_y = stop; last_bear_x = stopx;
+        if (min_x1 !== null && stopx > min_x1 && stopx < n) { pb_stop_y = stop; pb_stop_x = stopx; }
+      }
+      if (sbtm !== null && (choch_y === null || os !== 1 || sbtm !== choch_y)) {
+        last_bull_y = sbtm; last_bull_x = sbtmx;
+        if (max_x1 !== null && sbtmx > max_x1 && sbtmx < n) { pb_sbtm_y = sbtm; pb_sbtm_x = sbtmx; }
+      }
+
+      const cur_max_x1 = high > max ? n : max_x1;
+      const cur_min_x1 = low < min ? n : min_x1;
+
+      if (os === 0 && bear_idm_y === null && !stop_crossed && last_bear_y !== null && cur_min_x1 !== null && last_bear_x < cur_min_x1 && n <= cur_min_x1 && (topx === null || last_bear_x > topx) && (choch_y === null || last_bear_y !== choch_y)) {
+        bear_idm_y = last_bear_y; bear_idm_x = last_bear_x;
+      }
+      if (os === 1 && bull_idm_y === null && !sbtm_crossed && last_bull_y !== null && cur_max_x1 !== null && last_bull_x < cur_max_x1 && n <= cur_max_x1 && (btmx === null || last_bull_x > btmx) && (choch_y === null || last_bull_y !== choch_y)) {
+        bull_idm_y = last_bull_y; bull_idm_x = last_bull_x;
+      }
+
+      // IDM Detection
+      if (os === 1 && bull_idm_y !== null && low < bull_idm_y && !sbtm_crossed && bull_idm_x < max_x1 && (choch_y === null || bull_idm_y !== choch_y)) {
+        events.push({ type: 'IDM', dir: 'bull', x1: bull_idm_x, x2: n, y: bull_idm_y });
+        sbtm_crossed = true;
+        valid_bos_y = max; valid_bos_x = max_x1;
+        idm_leg_low = low; idm_leg_low_x = n;
+      }
+      if (os === 0 && bear_idm_y !== null && high > bear_idm_y && !stop_crossed && bear_idm_x < min_x1 && (choch_y === null || bear_idm_y !== choch_y)) {
+        events.push({ type: 'IDM', dir: 'bear', x1: bear_idm_x, x2: n, y: bear_idm_y });
+        stop_crossed = true;
+        valid_bos_y = min; valid_bos_x = min_x1;
+        idm_leg_high = high; idm_leg_high_x = n;
+      }
+
+      if (os === 1 && sbtm_crossed && (idm_leg_low === null || low < idm_leg_low)) {
+        idm_leg_low = low; idm_leg_low_x = n;
+      }
+      if (os === 0 && stop_crossed && (idm_leg_high === null || high > idm_leg_high)) {
+        idm_leg_high = high; idm_leg_high_x = n;
+      }
+
+      // CHoCH Detection
+      const bull_choch_hit = os === 0 && choch_y !== null && close > choch_y && (stop_crossed || has_choch) && !top_crossed;
+      const bear_choch_hit = os === 1 && choch_y !== null && close < choch_y && (sbtm_crossed || has_choch) && !btm_crossed;
+
+      if (bull_choch_hit) { os = 1; top_crossed = true; }
+      if (bear_choch_hit) { os = 0; btm_crossed = true; }
+
+      if (os !== prevOs) {
+        events.push({ type: 'CHoCH', dir: os === 1 ? 'bull' : 'bear', x1: choch_x, x2: n, y: choch_y });
+        has_choch = true; stop_crossed = false; sbtm_crossed = false;
+        valid_bos_y = null; valid_bos_x = null;
+
+        if (os === 1) {
+          choch_y = min; choch_x = min_x1; btm_crossed = false;
+          if (last_bull_y !== null && last_bull_x < n && (choch_x === null || last_bull_x > choch_x) && last_bull_y !== choch_y) {
+            bull_idm_y = last_bull_y; bull_idm_x = last_bull_x;
+          } else { bull_idm_y = null; bull_idm_x = null; }
+        } else {
+          choch_y = max; choch_x = max_x1; top_crossed = false;
+          if (last_bear_y !== null && last_bear_x < n && (choch_x === null || last_bear_x > choch_x) && last_bear_y !== choch_y) {
+            bear_idm_y = last_bear_y; bear_idm_x = last_bear_x;
+          } else { bear_idm_y = null; bear_idm_x = null; }
+        }
+
+        max = high; min = low; max_x1 = n; min_x1 = n;
+        max_bar_low = low; min_bar_high = high;
+        impulse_high_x = n; impulse_low_x = n;
+        leg_high = null; leg_high_x = null; leg_low = null; leg_low_x = null;
+        idm_leg_low = null; idm_leg_low_x = null; idm_leg_high = null; idm_leg_high_x = null;
+        pb_low = null; pb_low_x = null; pb_low_valid = false; pb_sbtm_y = null; pb_sbtm_x = null;
+        pb_high = null; pb_high_x = null; pb_high_valid = false; pb_stop_y = null; pb_stop_x = null;
+      }
+
+      // BOS Detection
+      if (os === 1 && sbtm_crossed && valid_bos_y !== null && close > valid_bos_y) {
+        events.push({ type: 'BOS', dir: 'bull', x1: valid_bos_x, x2: n, y: valid_bos_y });
+        if (idm_leg_low !== null) { choch_y = idm_leg_low; choch_x = idm_leg_low_x; }
+        else if (leg_low !== null) { choch_y = leg_low; choch_x = leg_low_x; }
+        else { choch_y = low; choch_x = n; }
+        btm_crossed = false;
+
+        if (last_bull_y !== null && last_bull_x < n && (impulse_high_x === null || last_bull_x > impulse_high_x) && last_bull_y !== choch_y) {
+          bull_idm_y = last_bull_y; bull_idm_x = last_bull_x;
+        } else if (leg_low !== null && leg_low_x < n && leg_low !== choch_y) {
+          bull_idm_y = leg_low; bull_idm_x = leg_low_x;
+        } else { bull_idm_y = null; bull_idm_x = null; }
+
+        valid_bos_y = null; valid_bos_x = null; leg_low = null; leg_low_x = null;
+        idm_leg_low = null; idm_leg_low_x = null; impulse_high_x = n;
+        pb_low = null; pb_low_x = null; pb_low_valid = false; pb_sbtm_y = null; pb_sbtm_x = null;
+        sbtm_crossed = false;
+      }
+
+      if (os === 0 && stop_crossed && valid_bos_y !== null && close < valid_bos_y) {
+        events.push({ type: 'BOS', dir: 'bear', x1: valid_bos_x, x2: n, y: valid_bos_y });
+        if (idm_leg_high !== null) { choch_y = idm_leg_high; choch_x = idm_leg_high_x; }
+        else if (leg_high !== null) { choch_y = leg_high; choch_x = leg_high_x; }
+        else { choch_y = high; choch_x = n; }
+        top_crossed = false;
+
+        if (last_bear_y !== null && last_bear_x < n && (impulse_low_x === null || last_bear_x > impulse_low_x) && last_bear_y !== choch_y) {
+          bear_idm_y = last_bear_y; bear_idm_x = last_bear_x;
+        } else if (leg_high !== null && leg_high_x < n && leg_high !== choch_y) {
+          bear_idm_y = leg_high; bear_idm_x = leg_high_x;
+        } else { bear_idm_y = null; bear_idm_x = null; }
+
+        valid_bos_y = null; valid_bos_x = null; leg_high = null; leg_high_x = null;
+        idm_leg_high = null; idm_leg_high_x = null; impulse_low_x = n;
+        pb_high = null; pb_high_x = null; pb_high_valid = false; pb_stop_y = null; pb_stop_x = null;
+        stop_crossed = false;
+      }
+
+      // Trailing max/min & pullback trackers
+      const prev_max = max, prev_min = min;
+      if (high > max) max = high;
+      if (low < min) min = low;
+
+      if (max > prev_max) {
+        const old_max_x1 = max_x1; max_x1 = n;
+        if (os === 1 && !sbtm_crossed) {
+          if (pb_low_valid && pb_low !== null && pb_low_x > old_max_x1 && pb_low_x < n && (choch_y === null || pb_low !== choch_y)) {
+            bull_idm_y = pb_low; bull_idm_x = pb_low_x;
+          } else if (pb_sbtm_y !== null && pb_sbtm_x > old_max_x1 && pb_sbtm_x < n && (choch_y === null || pb_sbtm_y !== choch_y)) {
+            bull_idm_y = pb_sbtm_y; bull_idm_x = pb_sbtm_x;
+          }
+          impulse_high_x = n; leg_low = null; leg_low_x = null;
+        }
+        max_bar_low = low; pb_low = null; pb_low_x = null; pb_low_valid = false; pb_sbtm_y = null; pb_sbtm_x = null;
+      }
+
+      if (min < prev_min) {
+        const old_min_x1 = min_x1; min_x1 = n;
+        if (os === 0 && !stop_crossed) {
+          if (pb_high_valid && pb_high !== null && pb_high_x > old_min_x1 && pb_high_x < n && (choch_y === null || pb_high !== choch_y)) {
+            bear_idm_y = pb_high; bear_idm_x = pb_high_x;
+          } else if (pb_stop_y !== null && pb_stop_x > old_min_x1 && pb_stop_x < n && (choch_y === null || pb_stop_y !== choch_y)) {
+            bear_idm_y = pb_stop_y; bear_idm_x = pb_stop_x;
+          }
+          impulse_low_x = n; leg_high = null; leg_high_x = null;
+        }
+        min_bar_high = high; pb_high = null; pb_high_x = null; pb_high_valid = false; pb_stop_y = null; pb_stop_x = null;
+      }
+
+      if (n > max_x1) {
+        if (max_bar_low !== null && low < max_bar_low) pb_low_valid = true;
+        if (pb_low === null || low < pb_low) { pb_low = low; pb_low_x = n; }
+      }
+      if (n > min_x1) {
+        if (min_bar_high !== null && high > min_bar_high) pb_high_valid = true;
+        if (pb_high === null || high > pb_high) { pb_high = high; pb_high_x = n; }
+      }
+      if (leg_high === null || high > leg_high) { leg_high = high; leg_high_x = n; }
+      if (leg_low === null || low < leg_low) { leg_low = low; leg_low_x = n; }
+    }
+
+    const idmTaken = os === 1 ? sbtm_crossed : stop_crossed;
+    const activeIdmY = os === 1 ? (!sbtm_crossed ? bull_idm_y : null) : (!stop_crossed ? bear_idm_y : null);
+    const activeIdmX = os === 1 ? (!sbtm_crossed ? bull_idm_x : null) : (!stop_crossed ? bear_idm_x : null);
+    const lastEvent = events.length ? events[events.length - 1] : null;
+
+    return {
+      os,
+      trend: os === 1 ? 'bull' : 'bear',
+      price: candles[N - 1].c,
+      idmTaken,
+      activeIdmY,
+      activeIdmX,
+      chochY: choch_y,
+      chochX: choch_x,
+      validBosY: valid_bos_y,
+      validBosX: valid_bos_x,
+      lastEvent,
+      events: events.slice(-12),
+      candles
+    };
+  }
+
+  function tfObj() {
+    return TIMEFRAMES.find(t => t.id === state.tf) || TIMEFRAMES[3];
+  }
+
+  async function fetchKlinesBinance(symbol) {
+    const tf = tfObj();
+    const res = await fetch(`https://data-api.binance.vision/api/v3/klines?symbol=${symbol}&interval=${tf.binance}&limit=250`);
+    if (!res.ok) throw new Error('Binance fail');
+    const raw = await res.json();
+    return raw.map(k => ({ t: k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4] }));
+  }
+
+  async function fetchKlinesBybit(symbol) {
+    const tf = tfObj();
+    const res = await fetch(`https://api.bybit.com/v5/market/kline?category=spot&symbol=${symbol}&interval=${tf.bybit}&limit=200`);
+    if (!res.ok) throw new Error('Bybit fail');
+    const json = await res.json();
+    const list = (json.result && json.result.list) || [];
+    return list.reverse().map(k => ({ t: +k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4] }));
+  }
+
+  async function loadAllSymbols() {
+    setStatus('loading', 'Memuat...');
+    let used = 'Binance';
+    try {
+      await fetchKlinesBinance(state.symbols[0] || 'BTCUSDT');
+      state.source = 'binance';
+    } catch (_) {
+      used = 'Bybit';
+      state.source = 'bybit';
+    }
+
+    await Promise.all(state.symbols.map(async (sym) => {
+      try {
+        const candles = state.source === 'binance'
+          ? await fetchKlinesBinance(sym)
+          : await fetchKlinesBybit(sym);
+        processCandles(sym, candles);
+      } catch (_) {}
+    }));
+
+    setStatus('live', `${used} Live · ${state.tf}`);
+    renderAll();
+    connectWS();
+  }
+
+  function processCandles(sym, candles) {
+    const analysis = analyzeMarketStructure(candles, state.len, state.shortLen);
+    if (!analysis) return;
+    state.data[sym] = analysis;
+
+    if (analysis.idmTaken && analysis.lastEvent) {
+      const ev = analysis.lastEvent;
+      const key = `${sym}_${state.tf}_${ev.type}_${ev.x2}`;
+      if (state.lastAlertKey[sym] !== key) {
+        state.lastAlertKey[sym] = key;
+        const msg = `${ev.type} ${ev.dir === 'bull' ? 'Bullish' : 'Bearish'} @ ${formatPrice(ev.y)}`;
+        state.alerts.unshift({
+          sym, tf: state.tf, dir: ev.dir, type: ev.type, msg,
+          time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+        });
+        saveState();
+        playBeep(ev.dir === 'bull');
+      }
+    }
+  }
+
+  function connectWS() {
+    if (state.ws) { try { state.ws.close(); } catch (_) {} state.ws = null; }
+    if (state.pollTimer) { clearInterval(state.pollTimer); state.pollTimer = null; }
+
+    const tf = tfObj();
+    if (state.source === 'binance') {
+      const streams = state.symbols.map(s => `${s.toLowerCase()}@kline_${tf.binance}`).join('/');
+      const ws = new WebSocket(`wss://data-stream.binance.vision/stream?streams=${streams}`);
+      state.ws = ws;
+      ws.onmessage = (e) => {
+        try {
+          const msg = JSON.parse(e.data);
+          const k = msg.data && msg.data.k;
+          if (!k) return;
+          const sym = k.s;
+          const info = state.data[sym];
+          if (!info) return;
+          const c = info.candles;
+          const bar = { t: k.t, o: +k.o, h: +k.h, l: +k.l, c: +k.c };
+          if (c.length && c[c.length - 1].t === bar.t) c[c.length - 1] = bar;
+          else { c.push(bar); if (c.length > 260) c.shift(); }
+          processCandles(sym, c);
+          renderAll();
+          if (state.activeModalSymbol === sym) drawChart(sym);
+        } catch (_) {}
+      };
+      ws.onerror = () => startPollingFallback();
+    } else {
+      startPollingFallback();
+    }
+  }
+
+  function startPollingFallback() {
+    if (state.pollTimer) return;
+    setStatus('live', `REST · ${state.tf}`);
+    state.pollTimer = setInterval(async () => {
+      for (const sym of state.symbols) {
+        try {
+          const candles = await fetchKlinesBybit(sym);
+          processCandles(sym, candles);
+        } catch (_) {}
+      }
+      renderAll();
+      if (state.activeModalSymbol) drawChart(state.activeModalSymbol);
+    }, 8000);
+  }
+
+  function setStatus(mode, text) {
+    const dot = document.getElementById('statusDot');
+    const badge = document.getElementById('sourceBadge');
+    dot.className = 'status-dot ' + (mode === 'live' ? 'live' : mode === 'error' ? 'error' : '');
+    badge.textContent = text;
+  }
+
+  function renderTimeframes() {
+    const bar = document.getElementById('tfBar');
+    bar.innerHTML = TIMEFRAMES.map(t =>
+      `<button class="tf-btn ${t.id === state.tf ? 'active' : ''}" data-tf="${t.id}">${t.label}</button>`
+    ).join('');
+    bar.querySelectorAll('.tf-btn').forEach(btn => {
+      btn.onclick = () => {
+        state.tf = btn.dataset.tf;
+        saveState();
+        renderTimeframes();
+        loadAllSymbols();
+      };
+    });
+  }
+
+  function renderAll() {
+    const syms = state.symbols;
+    let idmCount = 0;
+    const rows = syms.map(s => state.data[s] ? { sym: s, ...state.data[s] } : null).filter(Boolean);
+    rows.forEach(r => { if (r.idmTaken) idmCount++; });
+
+    document.getElementById('kpiTotal').textContent = syms.length;
+    document.getElementById('kpiIdm').textContent = idmCount;
+    document.getElementById('kpiAlerts').textContent = state.alerts.length;
+
+    const filtered = rows.filter(r => {
+      if (state.filter === 'idm') return r.idmTaken;
+      if (state.filter === 'bull') return r.trend === 'bull';
+      if (state.filter === 'bear') return r.trend === 'bear';
+      return true;
+    });
+
+    const list = document.getElementById('scannerList');
+    if (!filtered.length) {
+      list.innerHTML = `<div class="empty">Belum ada pair pada filter ini.</div>`;
+    } else {
+      list.innerHTML = filtered.map(r => `
+        <div class="coin-card" data-sym="${r.sym}">
+          <div class="coin-left">
+            <div class="coin-sym">
+              ${r.sym.replace('USDT', '')}<span style="color:var(--muted);font-weight:500;font-size:12px;">/USDT</span>
+              <span class="badge ${r.trend}">${r.trend === 'bull' ? 'BULL' : 'BEAR'}</span>
+              ${r.idmTaken ? '<span class="badge idm">IDM ✓</span>' : ''}
+            </div>
+            <div class="coin-sub">
+              CHoCH: ${formatPrice(r.chochY)} ${r.activeIdmY ? `· IDM: ${formatPrice(r.activeIdmY)}` : ''}
+            </div>
+          </div>
+          <div class="coin-right">
+            <div class="coin-price">${formatPrice(r.price)}</div>
+            <div class="coin-state">${r.validBosY ? `BOS: ${formatPrice(r.validBosY)}` : 'Menunggu IDM'}</div>
+          </div>
+        </div>
+      `).join('');
+      list.querySelectorAll('.coin-card').forEach(card => {
+        card.onclick = () => openModal(card.dataset.sym);
+      });
+    }
+
+    const alertList = document.getElementById('alertList');
+    if (!state.alerts.length) {
+      alertList.innerHTML = `<div class="empty">Belum ada alert tercatat.</div>`;
+    } else {
+      alertList.innerHTML = state.alerts.map(a => `
+        <div class="alert-item ${a.dir}">
+          <div class="alert-head">
+            <span>${a.sym} · ${a.tf}</span>
+            <span style="color:var(--muted);font-weight:500;">${a.time}</span>
+          </div>
+          <div class="alert-body">${a.msg}</div>
+        </div>
+      `).join('');
+    }
+
+    const wl = document.getElementById('watchlistItems');
+    wl.innerHTML = state.symbols.map(s => `
+      <div class="watch-item">
+        <span>${s}</span>
+        <button class="btn danger" data-del="${s}" style="padding:4px 9px;font-size:11px;">Hapus</button>
+      </div>
+    `).join('');
+    wl.querySelectorAll('[data-del]').forEach(btn => {
+      btn.onclick = () => {
+        state.symbols = state.symbols.filter(x => x !== btn.dataset.del);
+        saveState();
+        renderAll();
+        connectWS();
+      };
+    });
+  }
+
+  function openModal(sym) {
+    state.activeModalSymbol = sym;
+    document.getElementById('modalSymbol').textContent = sym;
+    document.getElementById('modalSub').textContent = `Timeframe ${state.tf} · len=${state.len} / shortLen=${state.shortLen}`;
+    document.getElementById('chartModal').classList.add('open');
+    setTimeout(() => drawChart(sym), 40);
+  }
+
+  function drawChart(sym) {
+    const info = state.data[sym];
+    if (!info) return;
+    const canvas = document.getElementById('chartCanvas');
+    const rect = canvas.parentElement.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = rect.width * dpr;
+    canvas.height = rect.height * dpr;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(dpr, dpr);
+
+    const w = rect.width, h = rect.height;
+    ctx.fillStyle = '#0B0E14';
+    ctx.fillRect(0, 0, w, h);
+
+    const sliceCount = Math.min(80, info.candles.length);
+    const startIdx = info.candles.length - sliceCount;
+    const view = info.candles.slice(startIdx);
+
+    let hi = -Infinity, lo = Infinity;
+    view.forEach(c => { if (c.h > hi) hi = c.h; if (c.l < lo) lo = c.l; });
+    const pad = (hi - lo) * 0.1 || 1;
+    hi += pad; lo -= pad;
+
+    const toY = (p) => 20 + ((hi - p) / (hi - lo)) * (h - 40);
+    const stepX = (w - 58) / sliceCount;
+
+    // Candles
+    view.forEach((c, i) => {
+      const x = 10 + i * stepX + stepX / 2;
+      const bull = c.c >= c.o;
+      ctx.strokeStyle = bull ? '#089981' : '#FF5252';
+      ctx.fillStyle = bull ? '#089981' : '#FF5252';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x, toY(c.h));
+      ctx.lineTo(x, toY(c.l));
+      ctx.stroke();
+
+      const topY = toY(Math.max(c.o, c.c));
+      const botY = toY(Math.min(c.o, c.c));
+      const bodyW = Math.max(2, stepX * 0.65);
+      ctx.fillRect(x - bodyW / 2, topY, bodyW, Math.max(1.5, botY - topY));
+    });
+
+    const drawLine = (price, color, label, dash) => {
+      if (price == null || price > hi || price < lo) return;
+      const y = toY(price);
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.setLineDash(dash);
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(8, y);
+      ctx.lineTo(w - 52, y);
+      ctx.stroke();
+      ctx.fillStyle = color;
+      ctx.font = 'bold 10px sans-serif';
+      ctx.fillText(label, w - 48, y + 3);
+      ctx.restore();
+    };
+
+    drawLine(info.chochY, '#FF5252', 'CHoCH', [4, 4]);
+    drawLine(info.validBosY, '#089981', 'BOS', []);
+    drawLine(info.activeIdmY, '#F59E0B', 'IDM', [2, 3]);
+
+    document.getElementById('modalInfo').innerHTML = `
+      <span>Harga: <b>${formatPrice(info.price)}</b></span>
+      <span>Trend: <b style="color:${info.trend === 'bull' ? 'var(--bull)' : 'var(--bear)'}">${info.trend.toUpperCase()}</b></span>
+      <span>Status IDM: <b>${info.idmTaken ? 'TERTEMBUS' : 'Belum'}</b></span>
+    `;
+  }
+
+  // Event listeners
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-page').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+    };
+  });
+
+  document.querySelectorAll('.chip').forEach(chip => {
+    chip.onclick = () => {
+      document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+      state.filter = chip.dataset.filter;
+      renderAll();
+    };
+  });
+
+  document.getElementById('closeModalBtn').onclick = () => {
+    state.activeModalSymbol = null;
+    document.getElementById('chartModal').classList.remove('open');
+  };
+
+  document.getElementById('clearAlertsBtn').onclick = () => {
+    state.alerts = [];
+    saveState();
+    renderAll();
+  };
+
+  document.getElementById('addSymbolBtn').onclick = () => {
+    const inp = document.getElementById('newSymbolInput');
+    let sym = inp.value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (!sym) return;
+    if (!sym.endsWith('USDT')) sym += 'USDT';
+    if (!state.symbols.includes(sym)) {
+      state.symbols.push(sym);
+      saveState();
+      inp.value = '';
+      loadAllSymbols();
+    }
+  };
+
+  document.getElementById('saveSettingsBtn').onclick = () => {
+    state.len = Math.max(5, Number(document.getElementById('inputLen').value) || 50);
+    state.shortLen = Math.max(1, Number(document.getElementById('inputShortLen').value) || 3);
+    state.sound = document.getElementById('inputSound').checked;
+    saveState();
+    loadAllSymbols();
+  };
+
+  document.getElementById('refreshBtn').onclick = () => loadAllSymbols();
+  document.getElementById('testSoundBtn').onclick = () => playBeep(true);
+
+  document.getElementById('inputLen').value = state.len;
+  document.getElementById('inputShortLen').value = state.shortLen;
+  document.getElementById('inputSound').checked = state.sound;
+
+  renderTimeframes();
+  loadAllSymbols();
+})();
+</script>
+</body>
+</html>
